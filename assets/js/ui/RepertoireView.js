@@ -1,7 +1,8 @@
 /**
  * RepertoireView.js
  * Interface do repertório: lista de cifras, cifra aberta (com transposição e
- * diagramas) e editor. Os dados ficam no RepertoireStore.
+ * diagramas) e editor. Os dados ficam no RepertoireStore e, com login, na conta
+ * do usuário (RepertoireCloud).
  */
 
 import { INSTRUMENTS } from '../instruments/InstrumentRegistry.js';
@@ -57,10 +58,12 @@ export class RepertoireView {
     /**
      * @param {Object} options
      * @param {RepertoireStore} options.store
+     * @param {RepertoireCloud} options.cloud
      * @param {(notes: string[]) => void} options.onChordPlay
      */
-    constructor({ store, onChordPlay }) {
+    constructor({ store, cloud, onChordPlay }) {
         this.store = store;
+        this.cloud = cloud;
         this.onChordPlay = onChordPlay;
         this.song = null;      // cifra aberta
         this.editingId = null; // cifra em edição (null = nova)
@@ -79,6 +82,10 @@ export class RepertoireView {
                 song: byId('song-title'),
                 editor: byId('editor-heading')
             },
+            localNote: byId('repertoire-local-note'),
+            account: byId('repertoire-account'),
+            accountText: byId('repertoire-account-text'),
+            accountBtn: byId('repertoire-account-btn'),
             search: byId('repertoire-search'),
             importBtn: byId('repertoire-import-btn'),
             file: byId('repertoire-file'),
@@ -101,6 +108,7 @@ export class RepertoireView {
         this._populateInstruments();
         this._populateEditorKeys();
         this._bindEvents(byId);
+        this._bindCloud();
         this._renderList();
     }
 
@@ -141,6 +149,52 @@ export class RepertoireView {
             if (this.editingId) this._openSong(this.editingId);
             else this._showList();
         });
+    }
+
+    _bindCloud() {
+        const { cloud, dom } = this;
+        cloud.onState = (state) => this._renderAccount(state);
+        cloud.onSongsChanged = () => this._refreshSongs();
+        document.querySelectorAll('[data-tab="repertoire"]').forEach(tab => {
+            tab.addEventListener('click', () => cloud.start());
+        });
+        dom.accountBtn.addEventListener('click', async () => {
+            dom.accountBtn.disabled = true;
+            await (cloud.state.email ? cloud.signOut() : cloud.signIn());
+            dom.accountBtn.disabled = false;
+        });
+    }
+
+    _renderAccount({ status, email, message }) {
+        const { dom } = this;
+        const texts = {
+            'signed-out': 'Entre para guardar suas cifras no servidor e abri-las em qualquer aparelho.',
+            syncing: `Conta ${email}: atualizando…`,
+            saved: `Cifras guardadas na conta ${email}.`,
+            error: 'As mudanças ficam neste aparelho e serão enviadas depois.'
+        };
+        dom.localNote.hidden = true;
+        dom.account.hidden = false;
+        dom.account.classList.toggle('is-error', status === 'error');
+        dom.accountText.textContent = [message, texts[status]].filter(Boolean).join(' ');
+        dom.accountBtn.hidden = status === 'error' && !email;
+        dom.accountBtn.textContent = email ? 'Sair' : 'Entrar com Google';
+    }
+
+    /** Mostra o que chegou de outro aparelho sem tirar o usuário de onde está. */
+    _refreshSongs() {
+        const { list, song } = this.dom.views;
+        if (!list.hidden) {
+            this._renderList();
+        } else if (!song.hidden) {
+            const current = this.store.get(this.song.id);
+            if (!current) {
+                this._showList();
+                this._setStatus([{ text: `"${this.dom.headings.song.textContent}" foi removida em outro aparelho.` }]);
+            } else if (JSON.stringify(current) !== JSON.stringify(this.song)) {
+                this._loadSong(current);
+            }
+        }
     }
 
     _showView(name) {
@@ -228,11 +282,17 @@ export class RepertoireView {
     // ---------- Cifra aberta ----------
 
     _openSong(id) {
-        this.song = this.store.get(id);
-        if (!this.song) {
+        const song = this.store.get(id);
+        if (!song) {
             this._showList();
             return;
         }
+        this._loadSong(song);
+        this._showView('song');
+    }
+
+    _loadSong(song) {
+        this.song = song;
         const { title, artist, composer, capo, key } = this.song;
         this.lines = parseChordSheet(this.song.content);
         this.keyOptions = getKeyOptions(key);
@@ -248,7 +308,6 @@ export class RepertoireView {
         this.dom.keySelect.replaceChildren(...this.keyOptions.map(name => option(name, name)));
 
         this._renderSong();
-        this._showView('song');
     }
 
     _renderSong() {
@@ -258,6 +317,10 @@ export class RepertoireView {
     }
 
     _setPlayKey(key) {
+        if (!this.store.get(this.song.id)) { // removida em outro aparelho há instantes
+            this._showList();
+            return;
+        }
         this.playKey = key;
         this.song = this.store.save({ id: this.song.id, playKey: key });
         this._renderSong();
