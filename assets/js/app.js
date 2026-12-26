@@ -16,6 +16,8 @@ import { CircleOfFifthsRenderer } from './ui/CircleOfFifthsRenderer.js';
 import { audioEngine } from './ui/AudioEngine.js';
 import { themeManager } from './ui/ThemeManager.js';
 import { ModalManager } from './ui/ModalManager.js';
+import { RepertoireStore } from './repertoire/RepertoireStore.js';
+import { RepertoireView } from './ui/RepertoireView.js';
 
 class AppController {
     constructor() {
@@ -62,6 +64,12 @@ class AppController {
         this._cacheDomElements();
         this._populateSelects();
         this._bindEvents();
+
+        // Inicializa o repertório de cifras
+        new RepertoireView({
+            store: new RepertoireStore(),
+            onChordPlay: (notes) => audioEngine.playChord(notes, 4, true)
+        }).init();
 
         // Renderiza estado inicial
         this._update();

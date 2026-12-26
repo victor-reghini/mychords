@@ -51,3 +51,11 @@
 - O teclado de piano possui teclas brancas e pretas proporcionais, com rolagem horizontal e indicação de oitavas.
 - O Círculo de Quintas é vetorizado em SVG, garantindo nitidez matemática em qualquer resolução.
 - Áudio sintetizado via Web Audio API: ao tocar em qualquer nota no braço, tecla do piano ou acorde, o som soa imediatamente sem latência de rede.
+
+## 5. Repertório de Cifras
+- **Dados:** as cifras pertencem ao usuário e ficam só no `localStorage` do navegador. Letras de terceiros não entram no repositório nem no site publicado.
+- **Importação:** PDFs do Cifra Club são lidos no próprio navegador com o pdf.js (`assets/vendor/pdfjs`), carregado apenas na primeira importação.
+- **Notação:** nas cifras vale a convenção brasileira. `C9` é a nona adicionada e a nona dominante é `C7(9)`.
+- **Leitura:** título em serifa, letra em sans-serif, acordes em âmbar negrito sobre a sílaba. A quebra de linha nunca separa o acorde da sua sílaba.
+- **Diagramas:** as posições são calculadas a partir da afinação escolhida e usam as mesmas cores de graus do braço.
+- **Celular:** com uma cifra aberta, o cabeçalho deixa de ser fixo para liberar a tela.

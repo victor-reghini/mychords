@@ -1,0 +1,436 @@
+/**
+ * repertoire.css
+ * Repertório de cifras: lista, cifra aberta, diagramas de acordes e editor.
+ * Usa os tokens de variables.css.
+ */
+
+#section-repertoire [hidden] {
+    display: none !important;
+}
+
+#section-repertoire h2:focus {
+    outline: none; /* recebe foco só para o leitor de tela anunciar a troca de tela */
+}
+
+.repertoire-heading {
+    font-size: 1.7rem;
+    margin-bottom: 0.5rem;
+}
+
+.repertoire-intro {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    margin-bottom: 1.5rem;
+}
+
+/* Lista */
+.repertoire-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.repertoire-search {
+    flex: 1 1 260px;
+}
+
+#section-repertoire input[type="text"],
+#section-repertoire textarea {
+    cursor: text;
+}
+
+.repertoire-status p {
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--border-subtle);
+    border-left: 4px solid var(--color-third);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface);
+    font-size: 0.95rem;
+}
+
+.repertoire-status p.is-error {
+    border-left-color: var(--color-root);
+}
+
+.repertoire-list {
+    list-style: none;
+    border-top: 1px solid var(--border-strong);
+}
+
+.repertoire-list:empty {
+    display: none;
+}
+
+.repertoire-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 1rem;
+    align-items: center;
+    width: 100%;
+    min-height: 64px;
+    padding: 0.7rem 0.75rem;
+    border: none;
+    border-bottom: 1px solid var(--border-subtle);
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--transition-fast);
+}
+
+.repertoire-item:hover {
+    background-color: var(--bg-surface-hover);
+}
+
+.repertoire-item-title {
+    font-family: var(--font-serif);
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.repertoire-item-artist {
+    grid-row: 2;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.repertoire-item-key {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.repertoire-empty {
+    max-width: 60ch;
+    padding: 1.5rem 0;
+    color: var(--text-secondary);
+}
+
+/* Cifra aberta */
+.song-actions {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+}
+
+.song-actions-end {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.song-title {
+    font-size: 2rem;
+    line-height: 1.2;
+}
+
+.song-meta {
+    color: var(--text-secondary);
+    margin-bottom: 1.25rem;
+}
+
+.song-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.song-controls .control-field {
+    flex: 1 1 240px;
+    max-width: 360px;
+}
+
+#song-key-label {
+    text-transform: none; /* "Bm" e "BM" são tons diferentes */
+    letter-spacing: 0;
+}
+
+.song-key-control {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.song-key-control .btn {
+    flex: 0 0 var(--tap-min);
+    padding: 0;
+    font-size: 1.2rem;
+}
+
+.song-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 316px;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.song-sheet {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 1.5rem;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+}
+
+.song-chords {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: stretch;
+    min-width: 0;
+}
+
+.song-chords-list {
+    position: sticky;
+    top: 100px; /* abaixo do cabeçalho fixo */
+    max-height: calc(100vh - 116px);
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+}
+
+.song-block + .song-block {
+    margin-top: 1.4rem;
+}
+
+.song-section {
+    font-size: 1.1rem;
+    padding-bottom: 0.2rem;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.song-block:has(> .song-section) + .song-block {
+    margin-top: 0.6rem;
+}
+
+.song-line {
+    font-size: 1.05rem;
+    line-height: 1.45;
+    margin-bottom: 0.35rem;
+}
+
+.song-word {
+    display: inline-block;
+    white-space: pre;
+    vertical-align: bottom;
+}
+
+.song-part {
+    display: inline-block;
+    vertical-align: bottom;
+}
+
+.song-chord,
+.song-mark {
+    display: block;
+    padding: 0 0.4em 0 0;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.4;
+    text-align: left;
+}
+
+/* O acorde avança sobre a letra seguinte em vez de afastá-la */
+.song-part.has-room {
+    position: relative;
+    padding-top: 1.4rem;
+}
+
+.song-part.has-room > .song-chord {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.song-chord {
+    border: none;
+    background: transparent;
+    color: var(--accent-amber-hover); /* tom do acento com contraste AA em texto pequeno */
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.song-chord:hover {
+    text-decoration: underline;
+}
+
+.song-mark {
+    color: var(--text-secondary);
+}
+
+.song-line.is-chords .song-part {
+    margin-right: 0.9rem;
+}
+
+.song-text {
+    display: block;
+}
+
+.song-tab {
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+/* Diagramas de acordes */
+.chord-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.6rem 0.4rem;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.chord-card:hover:not(:disabled),
+.chord-card.is-active {
+    border-color: var(--accent-amber);
+    background-color: var(--accent-amber-light);
+}
+
+.chord-card:disabled {
+    cursor: default;
+}
+
+.chord-card-name {
+    font-size: 1rem;
+    line-height: 1.3;
+}
+
+.chord-card-notes {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.chord-card-missing {
+    margin: auto;
+    padding: 1.5rem 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.chord-diagram {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0.2rem 0;
+}
+
+.diagram-string { stroke: var(--fretboard-string); stroke-width: 1; }
+.diagram-fret { stroke: var(--fretboard-string); stroke-width: 1; opacity: 0.55; }
+.diagram-nut { stroke: var(--text-primary); stroke-width: 4; }
+.diagram-barre { fill: var(--text-secondary); opacity: 0.45; }
+.diagram-position { fill: var(--text-secondary); font-size: 11px; font-weight: 600; }
+.diagram-muted { fill: var(--text-secondary); font-size: 14px; }
+
+.diagram-dot.role-root { fill: var(--color-root); }
+.diagram-dot.role-third { fill: var(--color-third); }
+.diagram-dot.role-fifth { fill: var(--color-fifth); }
+.diagram-dot.role-seventh { fill: var(--color-seventh); }
+.diagram-dot.role-other { fill: var(--color-other); }
+
+.diagram-open { fill: none; stroke-width: 1.8; }
+.diagram-open.role-root { stroke: var(--color-root); }
+.diagram-open.role-third { stroke: var(--color-third); }
+.diagram-open.role-fifth { stroke: var(--color-fifth); }
+.diagram-open.role-seventh { stroke: var(--color-seventh); }
+.diagram-open.role-other { stroke: var(--color-other); }
+
+/* Editor */
+.editor-content-field {
+    margin-top: 1rem;
+}
+
+#editor-content {
+    width: 100%;
+    padding: 0.85rem;
+    background-color: var(--bg-surface-alt);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    /* Largura fixa: é ela que mantém o acorde alinhado com a sílaba */
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    white-space: pre;
+    overflow: auto;
+    resize: vertical;
+}
+
+#editor-content:focus {
+    border-color: var(--accent-amber);
+    background-color: var(--bg-surface);
+}
+
+.editor-help {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+@media (max-width: 860px) {
+    .song-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .song-sheet,
+    .song-chords {
+        grid-column: 1;
+        grid-row: auto;
+    }
+
+    .song-sheet {
+        padding: 1.1rem 1rem;
+    }
+
+    /* Lendo uma cifra no celular, a tela toda fica para a música */
+    body:has(#section-repertoire.active > #repertoire-song-view:not([hidden])) .site-header {
+        position: static;
+    }
+
+    .song-title {
+        font-size: 1.7rem;
+    }
+
+    .song-controls {
+        gap: 0.75rem;
+        padding: 1rem;
+    }
+
+    .song-controls .control-field {
+        flex: 1 1 140px;
+        min-width: 0;
+    }
+
+    .song-key-control select {
+        padding-left: 0.6rem;
+        padding-right: 0.2rem;
+    }
+
+    .song-chords-list {
+        position: relative;
+        top: auto;
+        max-height: none;
+        display: flex;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 0.4rem;
+    }
+
+    .chord-card {
+        flex: 0 0 132px;
+    }
+
+    .repertoire-toolbar .btn {
+        flex: 1 1 140px;
+    }
+}
