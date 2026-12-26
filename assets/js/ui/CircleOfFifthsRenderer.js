@@ -24,6 +24,13 @@ export class CircleOfFifthsRenderer {
         container.innerHTML = '';
 
         const data = TheoryEngine.getCircleOfFifthsData();
+
+        // Compara pelo índice cromático para reconhecer enarmônicos (ex.: C# ativa a fatia Db)
+        const activeIndex = TheoryEngine.getNoteIndex(this.activeKey);
+        const isActiveItem = (item) =>
+            TheoryEngine.getNoteIndex(item.key) === activeIndex || item.relativeMinor === this.activeKey;
+        const activeItem = data.find(isActiveItem) || data[0];
+
         const size = 380;
         const center = size / 2;
         const outerRadius = 160;
@@ -34,7 +41,7 @@ export class CircleOfFifthsRenderer {
         svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
         svg.setAttribute('class', 'circle-of-fifths-svg');
         svg.setAttribute('role', 'img');
-        svg.setAttribute('aria-label', `Círculo de Quintas Interativo. Tonalidade ativa: ${selectedKey}`);
+        svg.setAttribute('aria-label', `Círculo de Quintas Interativo. Tonalidade ativa: ${activeItem.key}`);
 
         // Definições de gradientes e filtros sutis
         const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
@@ -63,7 +70,7 @@ export class CircleOfFifthsRenderer {
             const startAngle = angleDeg - (sliceAngle / 2);
             const endAngle = angleDeg + (sliceAngle / 2);
 
-            const isCurrentActive = (item.key === this.activeKey || item.relativeMinor === this.activeKey);
+            const isCurrentActive = isActiveItem(item);
 
             const wedgeGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
             wedgeGroup.setAttribute('class', `circle-slice ${isCurrentActive ? 'is-active' : ''}`);
@@ -144,8 +151,6 @@ export class CircleOfFifthsRenderer {
         centerCircle.setAttribute('r', centerRadius);
         centerCircle.setAttribute('class', 'circle-center-hub');
         svg.appendChild(centerCircle);
-
-        const activeItem = data.find(d => d.key === this.activeKey || d.relativeMinor === this.activeKey) || data[0];
 
         const centerLabelGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
         centerLabelGroup.setAttribute('class', 'center-info-group');
