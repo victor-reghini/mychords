@@ -6,6 +6,7 @@
     <title>MyChords • Teoria Musical, Instrumentos & Círculo de Quintas</title>
     <meta name="description" content="Caderno editorial de teoria musical interativa: braço de violão, guitarra, contrabaixo, ukulele, viola caipira, violino e piano. Círculo de quintas, escalas e campos harmônicos.">
     <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/repertoire.css">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>𝄞</text></svg>">
 </head>
 <body>
@@ -47,6 +48,7 @@
     <nav class="nav-tabs-wrapper" aria-label="Navegação das seções do estudo">
         <ul class="nav-tabs">
             <li><button type="button" class="nav-tab-btn active" data-tab="lab">Laboratório de Instrumentos</button></li>
+            <li><button type="button" class="nav-tab-btn" data-tab="repertoire">Repertório de Cifras</button></li>
             <li><button type="button" class="nav-tab-btn" data-tab="circle">Círculo de Quintas</button></li>
             <li><button type="button" class="nav-tab-btn" data-tab="harmonic">Campo Harmônico</button></li>
             <li><button type="button" class="nav-tab-btn" data-tab="scales">Escalas & Modos Gregos</button></li>
@@ -145,6 +147,107 @@
             <div class="instrument-stage" id="instrument-stage-container">
                 <!-- Renderizado via FretboardRenderer ou PianoRenderer -->
             </div>
+        </section>
+
+        <!-- ==============================================
+             SEÇÃO: REPERTÓRIO DE CIFRAS (RepertoireView.js)
+             ============================================== -->
+        <section id="section-repertoire" class="content-section" aria-labelledby="repertoire-heading">
+
+            <!-- Lista de cifras -->
+            <div id="repertoire-list-view">
+                <h2 id="repertoire-heading" class="serif-heading repertoire-heading" tabindex="-1">
+                    Repertório de Cifras
+                </h2>
+                <p class="repertoire-intro">
+                    Importe os PDFs do Cifra Club ou digite suas próprias cifras. Elas ficam salvas somente neste navegador.
+                </p>
+
+                <div class="control-deck repertoire-toolbar">
+                    <div class="control-field repertoire-search">
+                        <label for="repertoire-search">Buscar:</label>
+                        <input type="text" id="repertoire-search" placeholder="Música ou artista" autocomplete="off">
+                    </div>
+                    <button type="button" class="btn btn-primary" id="repertoire-import-btn">Importar PDF</button>
+                    <button type="button" class="btn btn-outline" id="repertoire-new-btn">Digitar cifra</button>
+                    <input type="file" id="repertoire-file" accept="application/pdf,.pdf" multiple hidden>
+                </div>
+
+                <div id="repertoire-status" class="repertoire-status" role="status"></div>
+                <ul id="repertoire-list" class="repertoire-list">
+                    <!-- Preenchido via RepertoireView.js -->
+                </ul>
+                <p id="repertoire-empty" class="repertoire-empty" hidden></p>
+            </div>
+
+            <!-- Cifra aberta -->
+            <article id="repertoire-song-view" aria-labelledby="song-title" hidden>
+                <div class="song-actions">
+                    <button type="button" class="btn btn-outline" id="song-back-btn">← Repertório</button>
+                    <span class="song-actions-end">
+                        <button type="button" class="btn btn-outline" id="song-edit-btn">Editar</button>
+                        <button type="button" class="btn btn-outline" id="song-remove-btn">Remover</button>
+                    </span>
+                </div>
+
+                <h2 id="song-title" class="serif-heading song-title" tabindex="-1"></h2>
+                <p id="song-meta" class="song-meta"></p>
+
+                <div class="control-deck song-controls">
+                    <div class="control-field">
+                        <label for="song-key-select" id="song-key-label">Tom:</label>
+                        <div class="song-key-control">
+                            <button type="button" class="btn btn-outline" id="song-key-down" aria-label="Descer meio tom">−</button>
+                            <select id="song-key-select"></select>
+                            <button type="button" class="btn btn-outline" id="song-key-up" aria-label="Subir meio tom">+</button>
+                        </div>
+                    </div>
+                    <div class="control-field">
+                        <label for="song-instrument-select">Diagramas para:</label>
+                        <select id="song-instrument-select"></select>
+                    </div>
+                </div>
+
+                <div class="song-layout">
+                    <aside class="song-chords" aria-label="Acordes da música">
+                        <div id="song-chords-list" class="song-chords-list"></div>
+                    </aside>
+                    <div id="song-sheet" class="song-sheet"></div>
+                </div>
+            </article>
+
+            <!-- Criar / editar cifra -->
+            <form id="repertoire-editor-view" novalidate hidden>
+                <h2 id="editor-heading" class="serif-heading repertoire-heading" tabindex="-1"></h2>
+                <div class="control-deck">
+                    <div class="control-grid">
+                        <div class="control-field">
+                            <label for="editor-title">Música:</label>
+                            <input type="text" id="editor-title">
+                        </div>
+                        <div class="control-field">
+                            <label for="editor-artist">Artista:</label>
+                            <input type="text" id="editor-artist">
+                        </div>
+                        <div class="control-field">
+                            <label for="editor-key">Tom da cifra:</label>
+                            <select id="editor-key"></select>
+                        </div>
+                    </div>
+                    <div class="control-field editor-content-field">
+                        <label for="editor-content">Cifra:</label>
+                        <textarea id="editor-content" rows="18" spellcheck="false" aria-describedby="editor-help"></textarea>
+                        <p id="editor-help" class="editor-help">
+                            Escreva os acordes na linha acima da letra, ou entre colchetes no meio dela, como em [G]. Para dar nome a uma parte, use uma linha como [Refrão].
+                        </p>
+                    </div>
+                    <div id="editor-error" class="form-feedback" role="alert"></div>
+                    <div class="button-row">
+                        <button type="submit" class="btn btn-primary">Salvar cifra</button>
+                        <button type="button" class="btn btn-outline" id="editor-cancel-btn">Cancelar</button>
+                    </div>
+                </div>
+            </form>
         </section>
 
         <!-- ==============================================
@@ -356,6 +459,7 @@
     <footer class="site-footer">
         <div class="footer-nav">
             <a href="#section-lab" class="nav-tab-btn" data-tab="lab">Laboratório</a>
+            <a href="#section-repertoire" class="nav-tab-btn" data-tab="repertoire">Repertório</a>
             <a href="#section-circle" class="nav-tab-btn" data-tab="circle">Círculo de Quintas</a>
             <a href="#section-harmonic" class="nav-tab-btn" data-tab="harmonic">Campo Harmônico</a>
             <a href="#section-scales" class="nav-tab-btn" data-tab="scales">Escalas</a>
