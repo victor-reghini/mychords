@@ -149,6 +149,7 @@ body:has(#section-repertoire.active > #repertoire-song-view:not([hidden])) .site
 body:has(#section-repertoire.active > #repertoire-song-view:not([hidden])) .main-content {
     max-width: none;
     padding: 0.6rem 1rem 1rem;
+    overflow-x: clip; /* no Safari, o texto cortado dos seletores alarga a página */
 }
 
 /* Barra única: título, ações, tom, diagramas e colunas */
@@ -160,8 +161,11 @@ body:has(#section-repertoire.active > #repertoire-song-view:not([hidden])) .main
     margin-bottom: 0.6rem;
 }
 
+/* Largura com width, não com flex-basis: o Safari ignora o flex-basis ao medir o
+   grupo de botões, que fica estreito demais, e eles se sobrepõem */
 .song-icon-btn {
-    flex: 0 0 var(--tap-min);
+    flex: none;
+    width: var(--tap-min);
     padding: 0;
 }
 
@@ -200,6 +204,7 @@ body:has(#section-repertoire.active > #repertoire-song-view:not([hidden])) .main
 }
 
 .song-key-control select {
+    flex: none;
     width: 72px;
     font-weight: 700;
 }
@@ -208,8 +213,14 @@ body:has(#section-repertoire.active > #repertoire-song-view:not([hidden])) .main
     max-width: 230px;
 }
 
+.song-tools,
+.song-key-control {
+    flex: none;
+}
+
 .song-key-control .btn {
-    flex: 0 0 var(--tap-min);
+    flex: none;
+    width: var(--tap-min);
     padding: 0;
     font-size: 1.2rem;
 }
