@@ -14,47 +14,36 @@
     <!-- Header Principal -->
     <header class="site-header">
         <div class="header-container">
-            <div class="brand-wrapper">
-                <h1 class="brand-title">
-                    <span style="color: var(--accent-amber);">𝄞</span> MyChords
-                    <span class="brand-badge">Estúdio Editorial</span>
-                </h1>
-                <p class="brand-tagline">Teoria Musical, Círculo de Quintas e Laboratório Prático de Instrumentos</p>
-            </div>
+            <button type="button" class="header-icon-btn menu-btn" id="menu-open-btn" aria-label="Abrir o menu" aria-expanded="false" aria-controls="site-menu">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
 
-            <div class="header-actions">
-                <!-- Seletor de Tema -->
-                <div class="theme-switch-group" role="group" aria-label="Seletor de tema visual">
-                    <button type="button" class="theme-btn active" data-theme-pref="light" title="Modo Claro (Papel Marfim)">
-                        ☀ Claro
-                    </button>
-                    <button type="button" class="theme-btn" data-theme-pref="dark" title="Modo Escuro (Estúdio)">
-                        ☾ Escuro
-                    </button>
-                    <button type="button" class="theme-btn" data-theme-pref="system" title="Adaptar ao Sistema">
-                        ⚙ Auto
-                    </button>
-                </div>
+            <h1 class="brand-title"><span class="brand-mark">𝄞</span> MyChords</h1>
 
-                <!-- Botão de Exportação / Compra da Apostila -->
-                <button type="button" class="btn-cta-header trigger-apostila-modal">
-                    <span>📖</span> Exportar Apostila em PDF (R$ 14,99)
+            <!-- Seções: barra no desktop, gaveta à esquerda no celular (SiteMenu.js) -->
+            <nav id="site-menu" class="site-menu" aria-label="Navegação das seções do estudo">
+                <button type="button" class="header-icon-btn menu-btn" id="menu-close-btn" aria-label="Fechar o menu">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
-            </div>
+                <ul class="nav-tabs">
+                    <li><button type="button" class="nav-tab-btn active" data-tab="lab" aria-current="page">Laboratório<span class="nav-detail"> de Instrumentos</span></button></li>
+                    <li><button type="button" class="nav-tab-btn" data-tab="repertoire">Repertório<span class="nav-detail"> de Cifras</span></button></li>
+                    <li><button type="button" class="nav-tab-btn" data-tab="circle">Círculo de Quintas</button></li>
+                    <li><button type="button" class="nav-tab-btn" data-tab="harmonic">Campo Harmônico</button></li>
+                    <li><button type="button" class="nav-tab-btn" data-tab="scales">Escalas<span class="nav-detail"> &amp; Modos Gregos</span></button></li>
+                    <li><button type="button" class="nav-tab-btn" data-tab="apostila">Apostila<span class="nav-detail"> Completa</span></button></li>
+                </ul>
+            </nav>
+            <div id="menu-backdrop" class="menu-backdrop"></div>
+
+            <!-- Tema: cada toque passa para a próxima opção -->
+            <button type="button" class="header-icon-btn" id="theme-btn">
+                <svg class="icon theme-icon-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>
+                <svg class="icon theme-icon-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+                <svg class="icon theme-icon-system" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
+            </button>
         </div>
     </header>
-
-    <!-- Navegação por Abas -->
-    <nav class="nav-tabs-wrapper" aria-label="Navegação das seções do estudo">
-        <ul class="nav-tabs">
-            <li><button type="button" class="nav-tab-btn active" data-tab="lab">Laboratório de Instrumentos</button></li>
-            <li><button type="button" class="nav-tab-btn" data-tab="repertoire">Repertório de Cifras</button></li>
-            <li><button type="button" class="nav-tab-btn" data-tab="circle">Círculo de Quintas</button></li>
-            <li><button type="button" class="nav-tab-btn" data-tab="harmonic">Campo Harmônico</button></li>
-            <li><button type="button" class="nav-tab-btn" data-tab="scales">Escalas & Modos Gregos</button></li>
-            <li><button type="button" class="nav-tab-btn" data-tab="apostila">Apostila Completa</button></li>
-        </ul>
-    </nav>
 
     <!-- Conteúdo Principal -->
     <main class="main-content">
@@ -189,30 +178,44 @@
 
             <!-- Cifra aberta -->
             <article id="repertoire-song-view" aria-labelledby="song-title" hidden>
-                <div class="song-actions">
-                    <button type="button" class="btn btn-outline" id="song-back-btn">← Repertório</button>
-                    <span class="song-actions-end">
-                        <button type="button" class="btn btn-outline" id="song-edit-btn">Editar</button>
-                        <button type="button" class="btn btn-outline" id="song-remove-btn">Remover</button>
-                    </span>
-                </div>
+                <div class="song-bar">
+                    <button type="button" class="btn btn-outline song-icon-btn" id="song-back-btn" aria-label="Voltar ao repertório" title="Voltar ao repertório">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+                    </button>
+                    <div class="song-heading">
+                        <h2 id="song-title" class="serif-heading song-title" tabindex="-1"></h2>
+                        <p id="song-meta" class="song-meta"></p>
+                    </div>
 
-                <h2 id="song-title" class="serif-heading song-title" tabindex="-1"></h2>
-                <p id="song-meta" class="song-meta"></p>
+                    <div id="song-owner-tools" class="song-tools">
+                        <button type="button" class="btn btn-outline song-icon-btn" id="song-share-btn" aria-label="Compartilhar" title="Compartilhar" aria-expanded="false" aria-controls="song-share">
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>
+                        </button>
+                        <button type="button" class="btn btn-outline song-icon-btn" id="song-edit-btn" aria-label="Editar" title="Editar">
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>
+                        </button>
+                        <button type="button" class="btn btn-outline song-icon-btn" id="song-remove-btn" aria-label="Remover" title="Remover">
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>
+                        </button>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="song-keep-btn" hidden>Salvar<span class="wide-only">&nbsp;no meu repertório</span></button>
 
-                <div class="control-deck song-controls">
-                    <div class="control-field">
-                        <label for="song-key-select" id="song-key-label">Tom:</label>
-                        <div class="song-key-control">
+                    <div class="song-controls">
+                        <div class="song-key-control" role="group" aria-label="Tom">
                             <button type="button" class="btn btn-outline" id="song-key-down" aria-label="Descer meio tom">−</button>
-                            <select id="song-key-select"></select>
+                            <select id="song-key-select" aria-label="Tom" title="Tom"></select>
                             <button type="button" class="btn btn-outline" id="song-key-up" aria-label="Subir meio tom">+</button>
                         </div>
+                        <select id="song-instrument-select" aria-label="Diagramas para" title="Diagramas dos acordes"></select>
+                        <select id="song-columns-select" aria-label="Colunas da cifra" title="Colunas da cifra"></select>
                     </div>
-                    <div class="control-field">
-                        <label for="song-instrument-select">Diagramas para:</label>
-                        <select id="song-instrument-select"></select>
-                    </div>
+                </div>
+
+                <div id="song-share" class="song-share" hidden>
+                    <p id="song-share-text" role="status"></p>
+                    <input type="text" id="song-share-link" aria-label="Link da cifra" readonly hidden>
+                    <button type="button" class="btn btn-primary" id="song-share-main-btn"></button>
+                    <button type="button" class="btn btn-outline" id="song-share-stop-btn" hidden>Parar de compartilhar</button>
                 </div>
 
                 <div class="song-layout">

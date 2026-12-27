@@ -96,7 +96,12 @@ export class RepertoireSync {
                 delete items[id];
             } else if (action === 'receive' || action === 'keep-both') {
                 if (action === 'keep-both') {
-                    this.store.put({ ...local, id: createSongId(), title: `${local.title} (cópia deste aparelho)` });
+                    this.store.put({
+                        ...local,
+                        id: createSongId(),
+                        title: `${local.title} (cópia deste aparelho)`,
+                        shared: undefined // o link compartilhado continua sendo o da original
+                    });
                     isDone = false; // a cópia sobe na próxima passada
                 }
                 this._receive(there, items);
@@ -121,7 +126,7 @@ export class RepertoireSync {
         // Os dois lados mudaram: uma edição sempre vence uma remoção
         if (!local) return 'receive';
         if (!remoteSong) return 'send';
-        if (hasSameContent(local, remoteSong)) return known ? 'send' : 'receive'; // só o tom de tocar difere
+        if (hasSameContent(local, remoteSong)) return known ? 'send' : 'receive'; // só diferem o tom de tocar ou o compartilhamento
         return 'keep-both';
     }
 

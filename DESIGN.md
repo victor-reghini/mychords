@@ -38,7 +38,7 @@
 
 ### Adaptação de Tema
 - O app detecta `window.matchMedia('(prefers-color-scheme: dark)')` por padrão.
-- Oferece seletor explícito de 3 opções: `Claro`, `Escuro`, `Sistema`. A escolha é persistida em `localStorage`.
+- Um único botão no cabeçalho alterna entre `Automático`, `Claro` e `Escuro`, e o ícone mostra a opção em uso. Partindo do automático, o primeiro toque sempre vai para o tema oposto ao atual. A escolha é persistida em `localStorage`.
 
 ## 3. Tipografia
 - **Títulos e Tonalidades:** Fontes Serifadas clássicas e expressivas (`Playfair Display`, `Georgia`, `Baskerville`, `serif`).
@@ -47,6 +47,8 @@
 
 ## 4. Filosofia Mobile-First e Usabilidade
 - Todos os botões e seletores têm altura mínima de 44px e área de toque generosa.
+- **Cabeçalho:** uma linha de 48px com marca, seções e tema, fixa no topo. De 901 a 1279px as seções usam nomes curtos. Até 900px viram um menu vertical que abre pela esquerda (`assets/js/ui/SiteMenu.js`).
+- A apostila é vendida só na aba dela, sem chamada no cabeçalho.
 - O braço de cordas possui visualização horizontal com rolagem e navegação intuitiva, e um modo de braço vertical projetado para manuseio em smartphones com uma mão.
 - O teclado de piano possui teclas brancas e pretas proporcionais, com rolagem horizontal e indicação de oitavas.
 - O Círculo de Quintas é vetorizado em SVG, garantindo nitidez matemática em qualquer resolução.
@@ -59,4 +61,7 @@
 - **Notação:** nas cifras vale a convenção brasileira. `C9` é a nona adicionada e a nona dominante é `C7(9)`.
 - **Leitura:** título em serifa, letra em sans-serif, acordes em âmbar negrito sobre a sílaba. A quebra de linha nunca separa o acorde da sua sílaba.
 - **Diagramas:** as posições são calculadas a partir da afinação escolhida e usam as mesmas cores de graus do braço.
-- **Celular:** com uma cifra aberta, o cabeçalho deixa de ser fixo para liberar a tela.
+- **Caber na tela:** a cifra aberta usa a largura toda e se divide em colunas (`assets/js/ui/SheetLayout.js`). A letra vai de 17px a 13px, sempre a maior em que a música cabe sem rolagem. Se não couber nem na menor, a música vira páginas da altura da tela, para a leitura nunca voltar ao topo no meio. No celular em pé é uma coluna só.
+- **Barra da cifra:** título, ações, tom, diagramas e colunas ficam em uma única linha. O cabeçalho do site deixa de ser fixo enquanto uma cifra está aberta.
+- **Endereços:** `?repertorio` abre a lista e `?cifra=ID` abre uma cifra. Os itens da lista são links de verdade, para abrir cada música em uma aba do navegador.
+- **Compartilhar:** uma cifra só abre para outras pessoas depois que o dono ativa o link dela. Quem recebe vê e transpõe, sem editar, e pode salvar uma cópia.

@@ -60,11 +60,22 @@ a:hover {
     outline-offset: 2px;
 }
 
-/* Header & Barra Superior */
+/* Ícones de traço (SVG) */
+.icon {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Cabeçalho: marca, seções e tema em uma linha */
 .site-header {
     background-color: var(--bg-surface);
     border-bottom: 1px solid var(--border-subtle);
-    padding: 1rem 1.25rem;
+    padding: 0 1.25rem;
     position: sticky;
     top: 0;
     z-index: 100;
@@ -73,27 +84,24 @@ a:hover {
 
 .header-container {
     max-width: 1280px;
+    min-height: 48px;
     margin: 0 auto;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: 1rem;
 }
 
-.brand-wrapper {
-    display: flex;
-    flex-direction: column;
-}
-
 .brand-title {
-    font-size: 1.5rem;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+    font-size: 1.25rem;
     line-height: 1.2;
+    white-space: nowrap;
 }
 
+.brand-mark {
+    color: var(--accent-amber);
+}
+
+/* Selo do produto na aba da apostila */
 .brand-badge {
     font-family: var(--font-sans);
     font-size: 0.75rem;
@@ -106,84 +114,43 @@ a:hover {
     letter-spacing: 0.05em;
 }
 
-.brand-tagline {
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-}
-
-.header-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
-
-/* Seletor de Tema */
-.theme-switch-group {
+.header-icon-btn {
     display: inline-flex;
-    background-color: var(--bg-surface-alt);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    padding: 2px;
-}
-
-.theme-btn {
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 var(--tap-min);
+    height: var(--tap-min);
     border: none;
+    border-radius: var(--radius-md);
     background: transparent;
-    padding: 0.4rem 0.65rem;
-    font-size: 0.85rem;
-    font-weight: 500;
     color: var(--text-secondary);
-    border-radius: var(--radius-sm);
     cursor: pointer;
-    min-height: 36px;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    transition: all var(--transition-fast);
 }
 
-.theme-btn.active {
-    background-color: var(--bg-surface);
+.header-icon-btn:hover {
+    background-color: var(--bg-surface-hover);
     color: var(--text-primary);
-    box-shadow: var(--shadow-subtle);
-    font-weight: 600;
 }
 
-.btn-cta-header {
-    background-color: var(--accent-amber);
-    color: #FFFFFF !important;
-    border: none;
-    padding: 0.5rem 0.9rem;
-    border-radius: var(--radius-md);
-    font-size: 0.9rem;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-height: 40px;
-    cursor: pointer;
-    transition: background-color var(--transition-fast);
+/* Tema: só aparece o ícone da opção em uso */
+#theme-btn {
+    margin-left: auto;
 }
 
-.btn-cta-header:hover {
-    background-color: var(--accent-amber-hover);
-    text-decoration: none;
+#theme-btn .icon,
+.menu-btn {
+    display: none;
 }
 
-/* Navegação por Abas */
-.nav-tabs-wrapper {
-    background-color: var(--bg-surface);
-    border-bottom: 1px solid var(--border-subtle);
-    padding: 0 1.25rem;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+[data-theme-preference="light"] #theme-btn .theme-icon-light,
+[data-theme-preference="dark"] #theme-btn .theme-icon-dark,
+[data-theme-preference="system"] #theme-btn .theme-icon-system {
+    display: block;
 }
 
+/* Seções */
 .nav-tabs {
-    max-width: 1280px;
-    margin: 0 auto;
     display: flex;
-    gap: 0.5rem;
     list-style: none;
 }
 
@@ -191,10 +158,11 @@ a:hover {
     border: none;
     background: transparent;
     font-family: var(--font-sans);
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     font-weight: 600;
     color: var(--text-secondary);
-    padding: 0.85rem 1rem;
+    min-height: 48px;
+    padding: 0.4rem 0.6rem;
     cursor: pointer;
     border-bottom: 3px solid transparent;
     white-space: nowrap;
@@ -210,6 +178,92 @@ a:hover {
     border-bottom-color: var(--accent-amber);
 }
 
+/* Desktop estreito: nomes curtos, para as seções caberem na linha */
+@media (min-width: 901px) and (max-width: 1279px) {
+    .nav-detail { display: none; }
+}
+
+/* Celular e tablet em pé: as seções viram uma gaveta que abre pela esquerda */
+@media (max-width: 900px) {
+    .site-header {
+        padding: 0 0.5rem;
+    }
+
+    .header-container {
+        gap: 0.25rem;
+    }
+
+    .menu-btn {
+        display: inline-flex;
+    }
+
+    .site-menu {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 102;
+        width: min(300px, 84vw);
+        padding: 2px 0.5rem 1rem;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        background-color: var(--bg-surface);
+        box-shadow: var(--shadow-dropdown);
+        transform: translateX(-100%);
+        visibility: hidden; /* fechada, também some para o teclado e o leitor de tela */
+        transition: transform var(--transition-base), visibility var(--transition-base);
+    }
+
+    .site-menu.is-open {
+        transform: none;
+        visibility: visible;
+        transition: transform var(--transition-base); /* visível já no início, para receber o foco */
+    }
+
+    .menu-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 101;
+        background-color: rgba(0, 0, 0, 0.5);
+        opacity: 0;
+        visibility: hidden;
+        touch-action: none;
+        transition: opacity var(--transition-base), visibility var(--transition-base);
+    }
+
+    .site-menu.is-open + .menu-backdrop {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .nav-tabs {
+        flex-direction: column;
+        margin-top: 0.5rem;
+    }
+
+    .nav-tabs .nav-tab-btn {
+        width: 100%;
+        padding-inline: 0.9rem;
+        border-bottom: none;
+        border-left: 3px solid transparent;
+        font-size: 1rem;
+        text-align: left;
+    }
+
+    .nav-tabs .nav-tab-btn.active {
+        border-left-color: var(--accent-amber);
+        background-color: var(--accent-amber-light);
+        color: var(--accent-amber-hover); /* contraste AA sobre o fundo âmbar claro */
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site-menu,
+    .menu-backdrop { transition: none; }
+}
+
+@media (max-width: 600px) {
+    .wide-only { display: none; }
+}
+
 /* Conteúdo Principal */
 .main-content {
     flex: 1;
@@ -221,6 +275,7 @@ a:hover {
 
 .content-section {
     display: none;
+    scroll-margin-top: 5rem; /* links do rodapé: o título não fica sob o cabeçalho fixo */
 }
 
 .content-section.active {

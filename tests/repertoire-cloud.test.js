@@ -23,6 +23,7 @@ function memoryDatabase() {
     return {
         rows,
         list: async (uid) => [...rows.values()].filter(row => row.uid === uid).map(({ id, version, data }) => ({ id, version, data })),
+        getShared: async (id) => [...rows.values()].find(row => row.id === id && row.data?.shared)?.data ?? null,
         async save(uid, id, version, data) {
             const row = rows.get(`${uid}/${id}`);
             if (row && row.version !== version) return null;
@@ -167,6 +168,34 @@ test('as cifras de uma conta não passam para outra', async () => {
     assert.deepEqual([...db.rows.values()].map(row => row.uid), ['ana']);
 });
 
+test('o link só abre para outras pessoas enquanto a cifra está compartilhada', async () => {
+    const { device, send } = createServer();
+    const ana = device();
+    const { id } = ana.store.save(SONG);
+    const other = ana.store.save({ ...SONG, title: 'Particular' });
+    const open = async (songId) => {
+        const response = await send(`/api/repertoire?cifra=${songId}`, { method: 'GET' });
+        return response.ok ? (await response.json()).song : response.status;
+    };
+    await ana.sync.run();
+    assert.equal(await open(id), 404);
+
+    ana.store.save({ id, shared: true });
+    await ana.sync.run();
+    assert.deepEqual(await open(id), SONG);
+    assert.equal(await open(other.id), 404);
+
+    ana.store.save({ id, shared: undefined });
+    await ana.sync.run();
+    assert.equal(await open(id), 404);
+
+    ana.store.save({ id, shared: true });
+    await ana.sync.run();
+    ana.store.remove(id);
+    await ana.sync.run();
+    assert.equal(await open(id), 404);
+});
+
 test('a API recusa pedidos inválidos', async () => {
     const { send } = createServer();
     const put = async (body, headers = { Authorization: 'Bearer ana' }) =>
@@ -178,6 +207,7 @@ test('a API recusa pedidos inválidos', async () => {
     assert.equal(await put({ id: 'a', version: -1, data: SONG }), 400);
     assert.equal(await put({ id: 'a', version: 0, data: { title: 'sem cifra' } }), 400);
     assert.equal(await put({ id: 'a', version: 0, data: { ...SONG, capo: { a: 1 } } }), 400);
+    assert.equal(await put({ id: 'a', version: 0, data: { ...SONG, shared: 'sim' } }), 400);
     assert.equal(await put({ id: 'a', version: 0, data: { ...SONG, content: 'x'.repeat(200_001) } }), 413);
     assert.equal(await put({ id: 'a', version: 0, data: SONG }), 200);
     assert.equal(await put({ id: 'a', version: 0, data: SONG }), 409);

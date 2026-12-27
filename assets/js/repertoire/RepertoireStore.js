@@ -5,7 +5,7 @@
  * As letras nunca fazem parte do site publicado.
  */
 
-const STORAGE_KEY = 'mychords_repertoire';
+export const STORAGE_KEY = 'mychords_repertoire';
 
 const normalize = (text) => (text || '')
     .normalize('NFD')
