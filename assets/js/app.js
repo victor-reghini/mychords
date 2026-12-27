@@ -312,9 +312,11 @@ class AppController {
     }
 
     _handleCircleKeySelect(keyData) {
-        this.state.rootNote = keyData.key;
+        // O círculo usa bemóis (Db, Ab...), mas o seletor e as notas geradas usam sustenidos
+        const rootNote = TheoryEngine.getNoteByIndex(TheoryEngine.getNoteIndex(keyData.key));
+        this.state.rootNote = rootNote;
         if (this.dom.rootSelect) {
-            this.dom.rootSelect.value = keyData.key;
+            this.dom.rootSelect.value = rootNote;
         }
         this._update();
     }
