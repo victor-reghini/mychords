@@ -28,6 +28,8 @@ Em **Project configuration → Environment variables**:
 | `FIREBASE_PROJECT_ID` | `projectId` do Firebase |
 | `ALLOWED_EMAILS` | e-mails que podem guardar cifras, separados por vírgula (`*` libera qualquer conta) |
 
+Defina as quatro só para o contexto **Production**: assim, as prévias de pull request não gravam no banco real.
+
 Depois, faça um novo deploy para as variáveis valerem. Enquanto faltar alguma, a faixa de login não aparece.
 
 ## Como funciona
