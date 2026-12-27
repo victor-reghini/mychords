@@ -4,7 +4,8 @@
 
 [build.environment]
   NODE_VERSION = "20"
-  SECRETS_SCAN_OMIT_KEYS = "SMTP_HOST,SMTP_PORT"
+  # A configuração do Firebase é pública: o navegador a recebe para abrir o login
+  SECRETS_SCAN_OMIT_KEYS = "SMTP_HOST,SMTP_PORT,FIREBASE_API_KEY,FIREBASE_PROJECT_ID"
 
 [[redirects]]
   from = "/api/*"

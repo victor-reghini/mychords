@@ -17,6 +17,7 @@ import { audioEngine } from './ui/AudioEngine.js';
 import { themeManager } from './ui/ThemeManager.js';
 import { ModalManager } from './ui/ModalManager.js';
 import { RepertoireStore } from './repertoire/RepertoireStore.js';
+import { RepertoireCloud } from './repertoire/RepertoireCloud.js';
 import { RepertoireView } from './ui/RepertoireView.js';
 
 class AppController {
@@ -66,8 +67,10 @@ class AppController {
         this._bindEvents();
 
         // Inicializa o repertório de cifras
+        const store = new RepertoireStore();
         new RepertoireView({
-            store: new RepertoireStore(),
+            store,
+            cloud: new RepertoireCloud(store),
             onChordPlay: (notes) => audioEngine.playChord(notes, 4, true)
         }).init();
 

@@ -160,8 +160,15 @@
                     Repertório de Cifras
                 </h2>
                 <p class="repertoire-intro">
-                    Importe os PDFs do Cifra Club ou digite suas próprias cifras. Elas ficam salvas somente neste navegador.
+                    Importe os PDFs do Cifra Club ou digite suas próprias cifras.
+                    <span id="repertoire-local-note">Elas ficam salvas somente neste navegador.</span>
                 </p>
+
+                <!-- Aparece quando o servidor está configurado (RepertoireCloud.js) -->
+                <div id="repertoire-account" class="repertoire-account" hidden>
+                    <p id="repertoire-account-text" role="status"></p>
+                    <button type="button" class="btn btn-outline" id="repertoire-account-btn"></button>
+                </div>
 
                 <div class="control-deck repertoire-toolbar">
                     <div class="control-field repertoire-search">

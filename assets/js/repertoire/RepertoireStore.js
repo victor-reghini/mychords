@@ -1,7 +1,8 @@
 /**
  * RepertoireStore.js
  * Guarda as cifras do usuário no próprio navegador (localStorage).
- * As letras nunca saem do aparelho nem fazem parte do site publicado.
+ * Com login, o RepertoireSync mantém esta cópia igual à da conta.
+ * As letras nunca fazem parte do site publicado.
  */
 
 const STORAGE_KEY = 'mychords_repertoire';
@@ -12,9 +13,14 @@ const normalize = (text) => (text || '')
     .toLowerCase()
     .trim();
 
+export const createSongId = () =>
+    `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
 export class RepertoireStore {
     constructor(storage = window.localStorage) {
         this.storage = storage;
+        /** Chamado quando o usuário muda algo neste aparelho. */
+        this.onUserChange = () => {};
     }
 
     /** Todas as cifras, em ordem alfabética. */
@@ -47,15 +53,28 @@ export class RepertoireStore {
         const songs = this._read();
         const index = songs.findIndex(item => item.id === song.id);
         const saved = index === -1
-            ? { ...song, id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}` }
+            ? { ...song, id: createSongId() }
             : { ...songs[index], ...song };
         if (index === -1) songs.push(saved);
         else songs[index] = saved;
         this._write(songs);
+        this.onUserChange();
         return saved;
     }
 
     remove(id) {
+        this.drop(id);
+        this.onUserChange();
+    }
+
+    // ---------- Usados pela sincronização: não contam como mudança do usuário ----------
+
+    /** Grava a cifra exatamente como veio, com o id dela. */
+    put(song) {
+        this._write([...this._read().filter(item => item.id !== song.id), song]);
+    }
+
+    drop(id) {
         this._write(this._read().filter(song => song.id !== id));
     }
 
