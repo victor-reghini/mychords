@@ -10,6 +10,8 @@ import { RepertoireSync } from './RepertoireSync.js';
 const API_URL = '/api/repertoire';
 const FIREBASE_URL = new URL('../../vendor/firebase/firebase-auth.min.js', import.meta.url).href;
 const SYNC_DELAY = 1200; // junta mudanças seguidas, como vários toques no botão de tom
+const REQUEST_TIMEOUT = 20000;
+const LOCK_TIMEOUT = 8000; // espera por outra aba, que pode ter sido congelada pelo navegador
 
 const API_ERRORS = {
     401: 'Sua sessão expirou. Saia e entre de novo.',
@@ -24,12 +26,18 @@ const LOGIN_ERRORS = {
     'auth/network-request-failed': 'Sem conexão para entrar. Tente de novo em instantes.'
 };
 
+function describeSyncError(err) {
+    if (err instanceof SyntaxError) return 'O servidor deu uma resposta inesperada.';
+    if (err.name === 'TimeoutError') return 'Outra aba do MyChords não terminou de enviar. Feche as outras abas e tente de novo.';
+    return err.message;
+}
+
 export function createApi(getToken, send = (...args) => fetch(...args)) {
     const call = async (options) => {
         let response;
         try {
             const headers = { Authorization: `Bearer ${await getToken()}`, 'Content-Type': 'application/json' };
-            response = await send(API_URL, { ...options, headers });
+            response = await send(API_URL, { ...options, headers, signal: AbortSignal.timeout?.(REQUEST_TIMEOUT) });
         } catch (err) {
             throw new Error('Sem conexão com o servidor.', { cause: err });
         }
@@ -65,8 +73,14 @@ export class RepertoireCloud {
         return response.ok ? (await response.json()).song : null;
     }
 
+    /** O link desta cifra está ativo no servidor? */
+    isShared(id) {
+        return Boolean(this.sync?.isShared(id));
+    }
+
     /** Envia as mudanças agora. @returns {Promise<boolean>} se estão guardadas na conta */
     async flush() {
+        clearTimeout(this.timer); // o envio agendado seria repetido
         while (this.running) await this.running;
         await this._run();
         return this.state.status === 'saved';
@@ -173,21 +187,21 @@ export class RepertoireCloud {
         if (!sync) return;
         this._setState('syncing');
         try {
-            const hasChanges = await this._withLock(() => sync.run());
+            const hasChanges = await this._withLock(() => sync.run(), { signal: AbortSignal.timeout?.(LOCK_TIMEOUT) });
             if (hasChanges) this.onSongsChanged();
             if (this.sync === sync) this._setState('saved');
         } catch (err) {
             console.error('[RepertoireCloud] Erro ao sincronizar:', err);
             this.onSongsChanged(); // parte das cifras pode ter chegado
             if (this.sync === sync) {
-                this._setState('error', err instanceof SyntaxError ? 'O servidor deu uma resposta inesperada.' : err.message);
+                this._setState('error', describeSyncError(err));
             }
         }
     }
 
     /** Impede que duas abas mexam no repertório deste aparelho ao mesmo tempo. */
-    _withLock(action) {
-        return navigator.locks ? navigator.locks.request('mychords-repertoire', action) : action();
+    _withLock(action, options = {}) {
+        return navigator.locks ? navigator.locks.request('mychords-repertoire', options, action) : action();
     }
 
     _setState(status, message) {

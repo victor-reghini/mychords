@@ -118,7 +118,8 @@ a:hover {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    flex: 0 0 var(--tap-min);
+    flex: none;
+    width: var(--tap-min);
     height: var(--tap-min);
     border: none;
     border-radius: var(--radius-md);
