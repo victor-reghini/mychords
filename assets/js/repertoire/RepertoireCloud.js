@@ -55,6 +55,21 @@ export class RepertoireCloud {
         this.onState = () => {};
         /** Chamado quando a sincronização muda alguma cifra deste aparelho. */
         this.onSongsChanged = () => {};
+        /** Resolve quando já se sabe se há login e, se houver, o que está na conta. */
+        this.settled = new Promise(resolve => { this._settle = resolve; });
+    }
+
+    /** Cifra que outra pessoa compartilhou por link, ou null. */
+    async getShared(id) {
+        const response = await fetch(`${API_URL}?cifra=${encodeURIComponent(id)}`);
+        return response.ok ? (await response.json()).song : null;
+    }
+
+    /** Envia as mudanças agora. @returns {Promise<boolean>} se estão guardadas na conta */
+    async flush() {
+        while (this.running) await this.running;
+        await this._run();
+        return this.state.status === 'saved';
     }
 
     /** Pode ser chamado a cada abertura do repertório; só conecta uma vez. */
@@ -62,6 +77,7 @@ export class RepertoireCloud {
         this.starting ??= this._connect().catch(err => {
             console.error('[RepertoireCloud] Conta indisponível:', err);
             this.starting = null; // tenta de novo na próxima abertura
+            this._settle();
             if (RepertoireSync.isLinked()) {
                 this._setState('error', 'Não foi possível abrir sua conta agora.');
             }
@@ -106,7 +122,7 @@ export class RepertoireCloud {
         this.sync = null;
         clearTimeout(this.timer);
         await this.running;
-        const kept = sync ? sync.unlink() : 0;
+        const kept = sync ? await this._withLock(() => sync.unlink()) : 0;
         this.signOutMessage = kept
             ? `Você saiu. ${kept === 1 ? '1 cifra não foi enviada e continua' : `${kept} cifras não foram enviadas e continuam`} só neste aparelho.`
             : 'Você saiu. Suas cifras continuam guardadas na sua conta.';
@@ -136,7 +152,7 @@ export class RepertoireCloud {
         this.timer = setTimeout(() => this._run(), delay);
     }
 
-    /** Uma sincronização por vez, inclusive entre abas; um pedido no meio dispara outra no fim. */
+    /** Uma sincronização por vez; um pedido no meio dispara outra no fim. */
     _run() {
         if (this.running) {
             this.runAgain = true;
@@ -157,10 +173,7 @@ export class RepertoireCloud {
         if (!sync) return;
         this._setState('syncing');
         try {
-            const run = () => sync.run();
-            const hasChanges = navigator.locks
-                ? await navigator.locks.request('mychords-repertoire', run)
-                : await run();
+            const hasChanges = await this._withLock(() => sync.run());
             if (hasChanges) this.onSongsChanged();
             if (this.sync === sync) this._setState('saved');
         } catch (err) {
@@ -172,8 +185,14 @@ export class RepertoireCloud {
         }
     }
 
+    /** Impede que duas abas mexam no repertório deste aparelho ao mesmo tempo. */
+    _withLock(action) {
+        return navigator.locks ? navigator.locks.request('mychords-repertoire', action) : action();
+    }
+
     _setState(status, message) {
         this.state = { status, email: this.email, message };
         this.onState(this.state);
+        if (status !== 'syncing') this._settle();
     }
 }

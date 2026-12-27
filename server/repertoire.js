@@ -22,10 +22,19 @@ export async function createDatabase(query) {
         updated_at timestamptz not null default now(),
         primary key (user_id, id)
     )`);
+    // Um link compartilhado aponta para uma única cifra, seja de quem for
+    await query(`create unique index if not exists mychords_songs_shared
+        on mychords_songs (id) where data->>'shared' = 'true'`);
 
     return {
         /** Cifras removidas voltam com data nula, para sumirem também dos outros aparelhos. */
         list: (uid) => query('select id, version, data from mychords_songs where user_id = $1', [uid]),
+
+        /** Cifra que o dono liberou para quem tiver o link, ou null. */
+        async getShared(id) {
+            const [row] = await query("select data from mychords_songs where id = $1 and data->>'shared' = 'true'", [id]);
+            return row ? row.data : null;
+        },
 
         /** Grava se a versão ainda for a informada. Devolve a nova versão, ou null se outro aparelho mudou antes. */
         async save(uid, id, version, data) {
@@ -51,13 +60,21 @@ function readChange(text) {
 
     const song = pickSong(data);
     const isValid = typeof song.title === 'string' && typeof song.content === 'string'
-        && Object.values(song).every(value => typeof value === 'string' || Number.isFinite(value));
+        && Object.entries(song).every(([field, value]) =>
+            (field === 'shared' ? value === true : typeof value === 'string' || Number.isFinite(value)));
     return isValid ? { id, version, data: song } : null;
 }
 
-/** @param {{verify: Function, allowed: string, db: {list: Function, save: Function}}} deps */
+/** @param {{verify: Function, allowed: string, db: {list: Function, getShared: Function, save: Function}}} deps */
 export async function handleRepertoire(req, { verify, allowed, db }) {
     if (req.method !== 'GET' && req.method !== 'PUT') return reply(405, { error: 'metodo' });
+
+    // Única leitura sem login: uma cifra que o dono compartilhou
+    const sharedId = new URL(req.url).searchParams.get('cifra');
+    if (req.method === 'GET' && sharedId !== null) {
+        const song = await db.getShared(sharedId);
+        return song ? reply(200, { song: pickSong({ ...song, shared: undefined }) }) : reply(404, { error: 'nao-encontrada' });
+    }
 
     const token = req.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
     if (!token) return reply(401, { error: 'sem-login' });

@@ -59,4 +59,7 @@
 - **Notação:** nas cifras vale a convenção brasileira. `C9` é a nona adicionada e a nona dominante é `C7(9)`.
 - **Leitura:** título em serifa, letra em sans-serif, acordes em âmbar negrito sobre a sílaba. A quebra de linha nunca separa o acorde da sua sílaba.
 - **Diagramas:** as posições são calculadas a partir da afinação escolhida e usam as mesmas cores de graus do braço.
-- **Celular:** com uma cifra aberta, o cabeçalho deixa de ser fixo para liberar a tela.
+- **Caber na tela:** a cifra aberta usa a largura toda e se divide em colunas (`assets/js/ui/SheetLayout.js`). A letra vai de 17px a 13px, sempre a maior em que a música cabe sem rolagem. Se não couber nem na menor, a música vira páginas da altura da tela, para a leitura nunca voltar ao topo no meio. No celular em pé é uma coluna só.
+- **Barra da cifra:** título, ações, tom, diagramas e colunas ficam em uma única linha. O cabeçalho do site deixa de ser fixo enquanto uma cifra está aberta.
+- **Endereços:** `?repertorio` abre a lista e `?cifra=ID` abre uma cifra. Os itens da lista são links de verdade, para abrir cada música em uma aba do navegador.
+- **Compartilhar:** uma cifra só abre para outras pessoas depois que o dono ativa o link dela. Quem recebe vê e transpõe, sem editar, e pode salvar uma cópia.

@@ -1,7 +1,8 @@
 /**
  * repertoire.js
  * /api/repertoire: guarda o repertório de cada usuário no Neon.
- * GET ?config devolve a configuração pública do login; GET e PUT exigem login.
+ * GET ?config devolve a configuração pública do login e GET ?cifra=ID, uma cifra
+ * compartilhada. Os demais pedidos exigem login.
  */
 
 import { neon } from '@neondatabase/serverless';

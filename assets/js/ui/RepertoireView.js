@@ -3,6 +3,9 @@
  * Interface do repertório: lista de cifras, cifra aberta (com transposição e
  * diagramas) e editor. Os dados ficam no RepertoireStore e, com login, na conta
  * do usuário (RepertoireCloud).
+ *
+ * Cada cifra tem endereço próprio (?cifra=ID), para abrir várias em abas
+ * diferentes e para compartilhar.
  */
 
 import { INSTRUMENTS } from '../instruments/InstrumentRegistry.js';
@@ -13,9 +16,20 @@ import {
 } from '../theory/ChordSymbol.js';
 import { parseChordSheet, getUniqueChords } from '../repertoire/ChordSheetParser.js';
 import { importPdf } from '../repertoire/PdfImporter.js';
+import { STORAGE_KEY } from '../repertoire/RepertoireStore.js';
+import { layoutSheet, getHeightLeft, getScreenHeight } from './SheetLayout.js';
 
 const DIAGRAM_INSTRUMENTS = ['guitar', 'ukulele', 'viola'];
 const INSTRUMENT_STORAGE_KEY = 'mychords_diagram_instrument';
+const NO_DIAGRAMS = 'none';
+const COLUMNS_STORAGE_KEY = 'mychords_sheet_columns';
+// Altura do cartão de cada diagrama: diminui para que não tomem mais de duas colunas da letra
+const CARD_HEIGHTS = [112, 100, 88];
+const CARD_GAP = 6;
+const COLUMN_CHOICES = [1, 2, 3, 4, 5];
+const PHONE = window.matchMedia('(max-width: 600px)'); // uma coluna só, sem o seletor
+const LIST_URL = '?repertorio';
+const songUrl = (id) => `?cifra=${encodeURIComponent(id)}`;
 
 function el(tag, className, text) {
     const element = document.createElement(tag);
@@ -37,7 +51,8 @@ function option(value, label) {
 function groupIntoWords(segments) {
     const words = [];
     segments.forEach(segment => {
-        const pieces = segment.text.match(/\S+\s*|\s+/g) || [''];
+        // Acorde sobre um espaço: fica junto da palavra seguinte
+        const pieces = segment.text.match(/^\s*\S+\s*|\S+\s*|\s+/g) || [''];
         // Se há letra de sobra até o próximo acorde, este pode avançar sobre ela
         // sem abrir um buraco no meio do verso
         const hasRoom = Boolean(segment.chord) && Boolean(pieces[0].trim())
@@ -66,6 +81,8 @@ export class RepertoireView {
         this.cloud = cloud;
         this.onChordPlay = onChordPlay;
         this.song = null;      // cifra aberta
+        this.isShared = false; // a cifra aberta é de outra pessoa (só leitura)
+        this.awaitedId = null; // cifra do link, enquanto não chega
         this.editingId = null; // cifra em edição (null = nova)
     }
 
@@ -93,9 +110,19 @@ export class RepertoireView {
             list: byId('repertoire-list'),
             empty: byId('repertoire-empty'),
             songMeta: byId('song-meta'),
-            keyLabel: byId('song-key-label'),
             keySelect: byId('song-key-select'),
             instrumentSelect: byId('song-instrument-select'),
+            columnsSelect: byId('song-columns-select'),
+            ownerTools: byId('song-owner-tools'),
+            keepBtn: byId('song-keep-btn'),
+            share: byId('song-share'),
+            shareBtn: byId('song-share-btn'),
+            shareText: byId('song-share-text'),
+            shareLink: byId('song-share-link'),
+            shareMainBtn: byId('song-share-main-btn'),
+            shareStopBtn: byId('song-share-stop-btn'),
+            layout: document.querySelector('.song-layout'),
+            chordsPanel: document.querySelector('.song-chords'),
             chords: byId('song-chords-list'),
             sheet: byId('song-sheet'),
             editorTitle: byId('editor-title'),
@@ -106,10 +133,13 @@ export class RepertoireView {
         };
 
         this._populateInstruments();
+        this._populateColumns();
         this._populateEditorKeys();
         this._bindEvents(byId);
         this._bindCloud();
+        this._bindNavigation();
         this._renderList();
+        this._followUrl();
     }
 
     _bindEvents(byId) {
@@ -132,8 +162,23 @@ export class RepertoireView {
         dom.keySelect.addEventListener('change', () => this._setPlayKey(dom.keySelect.value));
         dom.instrumentSelect.addEventListener('change', () => {
             localStorage.setItem(INSTRUMENT_STORAGE_KEY, dom.instrumentSelect.value);
-            this._renderChords();
+            this._renderSong();
         });
+        dom.columnsSelect.addEventListener('change', () => {
+            localStorage.setItem(COLUMNS_STORAGE_KEY, dom.columnsSelect.value);
+            this._fitSheet();
+        });
+        // Também dispara quando a aba do repertório volta a aparecer
+        new ResizeObserver(() => this._fitIfResized()).observe(dom.layout);
+        window.addEventListener('resize', () => this._fitIfResized());
+
+        dom.shareBtn.addEventListener('click', () => {
+            this._toggleShare(dom.share.hidden);
+            this._fitSheet();
+        });
+        dom.shareMainBtn.addEventListener('click', () => this._shareSong());
+        dom.shareStopBtn.addEventListener('click', () => this._stopSharing());
+        dom.keepBtn.addEventListener('click', () => this._keepSharedSong());
         [dom.sheet, dom.chords].forEach(container => {
             container.addEventListener('click', (e) => {
                 const button = e.target.closest('[data-chord]');
@@ -155,14 +200,93 @@ export class RepertoireView {
         const { cloud, dom } = this;
         cloud.onState = (state) => this._renderAccount(state);
         cloud.onSongsChanged = () => this._refreshSongs();
-        document.querySelectorAll('[data-tab="repertoire"]').forEach(tab => {
-            tab.addEventListener('click', () => cloud.start());
+        // Mudança feita em outra aba deste navegador
+        window.addEventListener('storage', (e) => {
+            if (e.key === STORAGE_KEY) this._refreshSongs();
         });
         dom.accountBtn.addEventListener('click', async () => {
             dom.accountBtn.disabled = true;
             await (cloud.state.email ? cloud.signOut() : cloud.signIn());
             dom.accountBtn.disabled = false;
         });
+    }
+
+    // ---------- Endereço da página ----------
+
+    _bindNavigation() {
+        document.querySelectorAll('.nav-tab-btn').forEach(button => {
+            button.addEventListener('click', () => this._onTabChange(button.dataset.tab));
+        });
+        window.addEventListener('popstate', () => this._followUrl());
+    }
+
+    _onTabChange(tab) {
+        if (tab === 'repertoire') {
+            this.cloud.start();
+            this._setUrl(this.song ? songUrl(this.song.id) : LIST_URL);
+        } else if (!this.isFollowingUrl) {
+            // Guarda a aba para o botão voltar do navegador
+            const method = window.location.search ? 'pushState' : 'replaceState';
+            window.history[method]({ tab }, '', window.location.pathname);
+        }
+        this._updateTitle(tab);
+    }
+
+    _setUrl(url, { replace = false } = {}) {
+        if (this.isFollowingUrl || window.location.search === url) return;
+        window.history[replace ? 'replaceState' : 'pushState'](null, '', url);
+    }
+
+    /** Mostra o que o endereço pede, ao abrir a página ou ao usar voltar e avançar. */
+    _followUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get('cifra');
+        const isHere = document.getElementById('section-repertoire').classList.contains('active');
+        const openTab = (tab) => document.querySelector(`.nav-tab-btn[data-tab="${tab}"]`).click();
+
+        this.isFollowingUrl = true;
+        if (id || params.has('repertorio')) {
+            if (!isHere) openTab('repertoire');
+            if (id) this._openFromLink(id);
+            else this._showList();
+        } else if (isHere) {
+            openTab(window.history.state?.tab || 'lab');
+        }
+        this.isFollowingUrl = false;
+    }
+
+    async _openFromLink(id) {
+        if (this.store.get(id)) {
+            this._openSong(id);
+            return;
+        }
+        this._showList();
+        this.awaitedId = id; // se chegar pela conta, _refreshSongs abre
+        this._setStatus([{ text: 'Abrindo a cifra…' }]);
+        const song = await this.cloud.getShared(id).catch(() => null);
+        if (this.awaitedId === id && song) {
+            this.isShared = true;
+            // A letra é de outra pessoa: fica fora dos buscadores
+            document.head.appendChild(Object.assign(el('meta'), { name: 'robots', content: 'noindex' }));
+            this._loadSong({ ...song, id });
+            this._showView('song');
+            return;
+        }
+        await this.cloud.settled;
+        if (this.awaitedId !== id) return;
+        this._setStatus([{
+            text: 'Esta cifra não está no seu repertório nem foi compartilhada. Se ela é sua, entre com a sua conta para abri-la.',
+            isError: true
+        }]);
+    }
+
+    /** Título da aba do navegador: identifica cada cifra quando há várias abertas. */
+    _updateTitle(tab = 'repertoire') {
+        this.siteTitle ??= document.title;
+        const { song } = this;
+        document.title = tab === 'repertoire' && song
+            ? `${[song.title, song.artist].filter(Boolean).join(' – ')} • MyChords`
+            : this.siteTitle;
     }
 
     _renderAccount({ status, email, message }) {
@@ -184,13 +308,18 @@ export class RepertoireView {
     /** Mostra o que chegou de outro aparelho sem tirar o usuário de onde está. */
     _refreshSongs() {
         const { list, song } = this.dom.views;
-        if (!list.hidden) {
+        // A cifra do link, ou a que estava aberta só para leitura, chegou pela conta
+        const arrivedId = this.awaitedId || (this.isShared && this.song.id);
+        if (arrivedId && this.store.get(arrivedId)) {
+            this._openSong(arrivedId, { replaceUrl: true });
+        } else if (!list.hidden) {
             this._renderList();
-        } else if (!song.hidden) {
+        } else if (!song.hidden && !this.isShared) {
             const current = this.store.get(this.song.id);
             if (!current) {
-                this._showList();
-                this._setStatus([{ text: `"${this.dom.headings.song.textContent}" foi removida em outro aparelho.` }]);
+                const { title } = this.song;
+                this._showList({ replaceUrl: true });
+                this._setStatus([{ text: `"${title}" não está mais no repertório deste aparelho.` }]);
             } else if (JSON.stringify(current) !== JSON.stringify(this.song)) {
                 this._loadSong(current);
             }
@@ -205,11 +334,15 @@ export class RepertoireView {
 
     // ---------- Lista ----------
 
-    _showList() {
+    _showList({ replaceUrl } = {}) {
         this.song = null;
+        this.isShared = false;
+        this.awaitedId = null;
+        this._setUrl(LIST_URL, { replace: replaceUrl });
         this._setStatus([]);
         this._renderList();
         this._showView('list');
+        this._updateTitle();
     }
 
     _renderList() {
@@ -217,16 +350,21 @@ export class RepertoireView {
         const songs = this.store.search(query);
 
         this.dom.list.replaceChildren(...songs.map(song => {
-            const button = el('button', 'repertoire-item');
-            button.type = 'button';
-            button.append(
+            // Link de verdade: dá para abrir em nova aba e copiar o endereço
+            const link = el('a', 'repertoire-item');
+            link.href = songUrl(song.id);
+            link.append(
                 el('span', 'repertoire-item-title', song.title),
                 el('span', 'repertoire-item-artist', song.artist),
                 el('span', 'repertoire-item-key', `Tom ${song.playKey || song.key}`)
             );
-            button.addEventListener('click', () => this._openSong(song.id));
+            link.addEventListener('click', (e) => {
+                if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                this._openSong(song.id);
+            });
             const item = el('li');
-            item.appendChild(button);
+            item.appendChild(link);
             return item;
         }));
 
@@ -281,18 +419,22 @@ export class RepertoireView {
 
     // ---------- Cifra aberta ----------
 
-    _openSong(id) {
+    _openSong(id, { replaceUrl } = {}) {
         const song = this.store.get(id);
         if (!song) {
             this._showList();
             return;
         }
+        this.isShared = false;
+        this._setUrl(songUrl(id), { replace: replaceUrl });
         this._loadSong(song);
         this._showView('song');
     }
 
     _loadSong(song) {
+        if (this.song?.id !== song.id) this._toggleShare(false);
         this.song = song;
+        this.awaitedId = null;
         const { title, artist, composer, capo, key } = this.song;
         this.lines = parseChordSheet(this.song.content);
         this.keyOptions = getKeyOptions(key);
@@ -302,9 +444,14 @@ export class RepertoireView {
         this.dom.songMeta.textContent = [
             artist,
             composer && composer !== artist ? `Composição: ${composer}` : '',
-            capo ? `Capotraste na ${capo}ª casa` : ''
+            capo ? `Capotraste na ${capo}ª casa` : '',
+            `Tom original: ${key}`
         ].filter(Boolean).join(' • ');
-        this.dom.keyLabel.textContent = `Tom (original ${key}):`;
+        this.dom.songMeta.title = this.dom.songMeta.textContent; // cortado em telas estreitas
+        this.dom.ownerTools.hidden = this.isShared;
+        this.dom.keepBtn.hidden = !this.isShared;
+        this._renderShare();
+        this._updateTitle();
         this.dom.keySelect.replaceChildren(...this.keyOptions.map(name => option(name, name)));
 
         this._renderSong();
@@ -314,15 +461,37 @@ export class RepertoireView {
         this.dom.keySelect.value = this.playKey;
         this._renderChords();
         this._renderSheet();
+        this._fitSheet();
+    }
+
+    /** Colunas e tamanho da letra para a tela atual. */
+    _fitSheet() {
+        const { layout, sheet, chords, columnsSelect } = this.dom;
+        this.fittedTo = this._getScreenKey();
+        if (!layout.clientWidth || !this.blocks) return; // tela oculta: ajusta quando aparecer
+        const height = getHeightLeft(layout);
+        const rowsOf = (card) => Math.floor((height + CARD_GAP) / (card + CARD_GAP));
+        const cardHeight = CARD_HEIGHTS.find(card => chords.children.length <= 2 * rowsOf(card)) || CARD_HEIGHTS.at(-1);
+        layout.style.setProperty('--chords-height', `${height}px`);
+        layout.style.setProperty('--card-height', `${cardHeight}px`);
+        layoutSheet(sheet, this.blocks, PHONE.matches ? 1 : Number(columnsSelect.value));
+    }
+
+    _fitIfResized() {
+        if (this.song && this.fittedTo !== this._getScreenKey()) this._fitSheet();
+    }
+
+    _getScreenKey() {
+        return `${this.dom.layout.clientWidth}x${getScreenHeight()}`;
     }
 
     _setPlayKey(key) {
-        if (!this.store.get(this.song.id)) { // removida em outro aparelho há instantes
+        if (!this.isShared && !this.store.get(this.song.id)) { // removida em outro aparelho há instantes
             this._showList();
             return;
         }
         this.playKey = key;
-        this.song = this.store.save({ id: this.song.id, playKey: key });
+        if (!this.isShared) this.song = this.store.save({ id: this.song.id, playKey: key });
         this._renderSong();
     }
 
@@ -337,7 +506,14 @@ export class RepertoireView {
     }
 
     _renderChords() {
-        const [instrumentId, tuningId] = this.dom.instrumentSelect.value.split('/');
+        const { value } = this.dom.instrumentSelect;
+        this.hasDiagrams = value !== NO_DIAGRAMS;
+        this.dom.chordsPanel.hidden = !this.hasDiagrams;
+        if (!this.hasDiagrams) {
+            this.dom.chords.replaceChildren();
+            return;
+        }
+        const [instrumentId, tuningId] = value.split('/');
         const tuning = INSTRUMENTS[instrumentId].tunings[tuningId];
         const symbols = [...new Set(getUniqueChords(this.lines).map(c => this._transpose(c)))];
 
@@ -358,34 +534,34 @@ export class RepertoireView {
             } else {
                 card.appendChild(el('span', 'chord-card-missing', 'Sem diagrama'));
             }
-            card.appendChild(el('span', 'chord-card-notes', notes.join(' ')));
+            card.title = `Notas: ${notes.join(' ')}`;
             return card;
         }));
     }
 
+    /** Monta as linhas de cada estrofe; quem as põe na tela é o _fitSheet. */
     _renderSheet() {
-        const blocks = [];
+        this.blocks = [];
         let block = null;
+        let heading = null;
         this.lines.forEach(line => {
             if (line.type === 'blank') {
-                block = null;
+                if (!heading) block = null;
                 return;
             }
-            // Cada parte da música vira um bloco, para o título não se separar da letra
-            if (!block || line.type === 'section') {
-                block = el('div', 'song-block');
-                blocks.push(block);
-            }
+            if (!block || line.type === 'section') this.blocks.push(block = []);
             if (line.type === 'section') {
-                block.appendChild(el('h3', 'song-section', line.label));
-                blocks.push(block = el('div', 'song-block'));
-            } else if (line.type === 'tab') {
-                block.appendChild(el('pre', 'song-tab', line.text));
-            } else {
-                block.appendChild(this._createLine(line));
+                heading = el('div', 'song-start');
+                heading.appendChild(el('h3', 'song-section', line.label));
+                block.push(heading);
+                return;
             }
+            const element = line.type === 'tab' ? el('pre', 'song-tab', line.text) : this._createLine(line);
+            // O nome da parte nunca fica sozinho no fim de uma coluna
+            if (heading) heading.appendChild(element);
+            else block.push(element);
+            heading = null;
         });
-        this.dom.sheet.replaceChildren(...blocks.filter(b => b.childNodes.length));
     }
 
     _createLine(line) {
@@ -410,7 +586,7 @@ export class RepertoireView {
         button.type = 'button';
         button.dataset.chord = symbol;
         // Pelo teclado, os mesmos acordes são alcançados nos diagramas, sem repetição
-        button.tabIndex = -1;
+        if (this.hasDiagrams) button.tabIndex = -1;
         return button;
     }
 
@@ -434,8 +610,79 @@ export class RepertoireView {
         const { id, title } = this.song;
         if (!window.confirm(`Remover "${title}" do repertório? Não é possível desfazer.`)) return;
         this.store.remove(id);
-        this._showList();
+        this._showList({ replaceUrl: true });
         this._setStatus([{ text: `"${title}" foi removida.` }]);
+    }
+
+    // ---------- Compartilhar ----------
+
+    _toggleShare(isOpen) {
+        this.dom.share.hidden = !isOpen;
+        this.dom.shareBtn.setAttribute('aria-expanded', String(isOpen));
+        if (isOpen) this._renderShare();
+    }
+
+    _renderShare(message) {
+        const { dom } = this;
+        const isOn = Boolean(this.song.shared);
+        const isSignedIn = Boolean(this.cloud.state.email);
+        dom.shareText.textContent = message || (isOn
+            ? 'Quem tiver o link pode ver esta cifra, sem editar.'
+            : isSignedIn
+                ? 'Só você abre esta cifra. Ao compartilhar, quem tiver o link poderá vê-la, sem editar.'
+                : 'Para compartilhar, volte ao repertório e entre com a sua conta Google.');
+        dom.shareLink.hidden = !isOn;
+        dom.shareLink.value = new URL(songUrl(this.song.id), window.location.href).href;
+        dom.shareMainBtn.hidden = !isOn && !isSignedIn;
+        dom.shareMainBtn.textContent = isOn ? 'Copiar link' : 'Compartilhar por link';
+        dom.shareStopBtn.hidden = !isOn;
+    }
+
+    async _shareSong() {
+        if (this.song.shared) {
+            this.dom.shareLink.select();
+            try {
+                await navigator.clipboard.writeText(this.dom.shareLink.value);
+                this._renderShare('Link copiado.');
+            } catch {
+                this._renderShare('Não foi possível copiar sozinho. O link está selecionado: copie-o.');
+            }
+            return;
+        }
+        await this._setShared(true, 'Link ativado. Quem o receber pode ver esta cifra, sem editar.');
+    }
+
+    async _stopSharing() {
+        await this._setShared(undefined, 'O link não abre mais para outras pessoas.');
+    }
+
+    async _setShared(shared, doneMessage) {
+        const { id } = this.song;
+        const { shareMainBtn, shareStopBtn } = this.dom;
+        shareMainBtn.disabled = shareStopBtn.disabled = true;
+        this.song = this.store.save({ id, shared });
+        const isSaved = await this.cloud.flush();
+        shareMainBtn.disabled = shareStopBtn.disabled = false;
+        if (this.song?.id !== id) return;
+        this._renderShare(isSaved ? doneMessage : 'Sem conexão com o servidor. A mudança no link valerá quando a cifra for sincronizada.');
+        this._fitSheet();
+    }
+
+    /** Copia para o próprio repertório uma cifra recebida por link. */
+    _keepSharedSong() {
+        const { id, ...song } = this.song;
+        const saved = this.store.findSame(song) || this.store.save({ ...song, playKey: this.playKey });
+        this._openSong(saved.id);
+    }
+
+    _populateColumns() {
+        const select = this.dom.columnsSelect;
+        select.append(
+            option('0', 'Colunas: auto'),
+            ...COLUMN_CHOICES.map(count => option(String(count), count === 1 ? '1 coluna' : `${count} colunas`))
+        );
+        const saved = localStorage.getItem(COLUMNS_STORAGE_KEY);
+        select.value = COLUMN_CHOICES.includes(Number(saved)) ? saved : '0';
     }
 
     _populateInstruments() {
@@ -447,6 +694,7 @@ export class RepertoireView {
                 select.appendChild(option(`${id}/${tuningId}`, `${name}: ${tuning.name}`));
             });
         });
+        select.appendChild(option(NO_DIAGRAMS, 'Sem diagramas'));
         const saved = localStorage.getItem(INSTRUMENT_STORAGE_KEY);
         const values = [...select.options].map(o => o.value);
         select.value = values.includes(saved) ? saved : 'guitar/standard';

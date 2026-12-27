@@ -40,6 +40,8 @@ Depois, faça um novo deploy para as variáveis valerem. Enquanto faltar alguma,
 - Cada cifra tem um número de versão. Se dois aparelhos editarem a mesma cifra, as duas edições são mantidas,
   uma delas com "(cópia deste aparelho)" no título. Se um editar e o outro remover, vale a edição.
 - As cifras que já estavam no aparelho sobem no primeiro login. As iguais às da conta não são duplicadas.
+- Cada cifra é privada até o dono ativar o link dela, o que grava `shared: true`. Só então `GET ?cifra=ID` a
+  devolve sem login, sem dizer de quem é. Parar de compartilhar ou remover a cifra fecha o link.
 - Ao sair, as cifras guardadas na conta são retiradas do aparelho. As que não puderam ser enviadas ficam.
 
 ## Testes
