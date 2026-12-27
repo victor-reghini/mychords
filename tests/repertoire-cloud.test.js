@@ -181,7 +181,9 @@ test('o link só abre para outras pessoas enquanto a cifra está compartilhada',
     assert.equal(await open(id), 404);
 
     ana.store.save({ id, shared: true });
+    assert.equal(ana.sync.isShared(id), false); // só vale depois que o servidor confirma
     await ana.sync.run();
+    assert.equal(ana.sync.isShared(id), true);
     assert.deepEqual(await open(id), SONG);
     assert.equal(await open(other.id), 404);
 
@@ -194,6 +196,31 @@ test('o link só abre para outras pessoas enquanto a cifra está compartilhada',
     ana.store.remove(id);
     await ana.sync.run();
     assert.equal(await open(id), 404);
+});
+
+test('o aparelho só considera o link ativo quando o envio chega', async () => {
+    const { device } = createServer();
+    const ana = device();
+    const { id } = ana.store.save(SONG);
+    await ana.sync.run();
+
+    const { send } = ana.link;
+    ana.link.send = async (url, options) => (options.method === 'PUT' ? new Response('{}', { status: 500 }) : send(url, options));
+    ana.store.save({ id, shared: true });
+    await assert.rejects(ana.sync.run(), /500/);
+    assert.equal(ana.sync.isShared(id), false);
+
+    ana.link.send = send;
+    await ana.sync.run();
+    assert.equal(ana.sync.isShared(id), true);
+
+    // Registro de uma versão anterior do site, sem a informação do link
+    const key = 'mychords_repertoire_sync';
+    const base = JSON.parse(ana.storage.getItem(key));
+    delete base.items[id].shared;
+    ana.storage.setItem(key, JSON.stringify(base));
+    await ana.sync.run();
+    assert.equal(ana.sync.isShared(id), true);
 });
 
 test('a API recusa pedidos inválidos', async () => {

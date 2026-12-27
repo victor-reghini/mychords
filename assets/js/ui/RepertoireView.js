@@ -303,6 +303,8 @@ export class RepertoireView {
         dom.accountText.textContent = [message, texts[status]].filter(Boolean).join(' ');
         dom.accountBtn.hidden = status === 'error' && !email;
         dom.accountBtn.textContent = email ? 'Sair' : 'Entrar com Google';
+        // Painel aberto: acompanha a conta, sem apagar um aviso que ainda vale
+        if (this.song && !dom.share.hidden && this._describeShare() !== this.shareStatus) this._renderShare();
     }
 
     /** Mostra o que chegou de outro aparelho sem tirar o usuário de onde está. */
@@ -622,49 +624,79 @@ export class RepertoireView {
         if (isOpen) this._renderShare();
     }
 
+    /** Só diz que o link está ativo depois que o servidor confirma. */
     _renderShare(message) {
-        const { dom } = this;
-        const isOn = Boolean(this.song.shared);
-        const isSignedIn = Boolean(this.cloud.state.email);
-        dom.shareText.textContent = message || (isOn
-            ? 'Quem tiver o link pode ver esta cifra, sem editar.'
-            : isSignedIn
-                ? 'Só você abre esta cifra. Ao compartilhar, quem tiver o link poderá vê-la, sem editar.'
-                : 'Para compartilhar, volte ao repertório e entre com a sua conta Google.');
-        dom.shareLink.hidden = !isOn;
+        const { dom, cloud } = this;
+        const { email } = cloud.state;
+        const isWanted = Boolean(this.song.shared);
+        const isOn = cloud.isShared(this.song.id);
+        const isPending = isWanted !== isOn;
+
+        this.shareStatus = this._describeShare();
+        dom.shareText.textContent = message || this.shareStatus;
+        dom.shareLink.hidden = !isOn || isPending;
         dom.shareLink.value = new URL(songUrl(this.song.id), window.location.href).href;
-        dom.shareMainBtn.hidden = !isOn && !isSignedIn;
-        dom.shareMainBtn.textContent = isOn ? 'Copiar link' : 'Compartilhar por link';
-        dom.shareStopBtn.hidden = !isOn;
+        dom.shareMainBtn.hidden = !email;
+        dom.shareMainBtn.textContent = isPending ? 'Tentar de novo' : isOn ? 'Copiar link' : 'Compartilhar por link';
+        dom.shareStopBtn.hidden = !email || !isWanted;
+    }
+
+    _describeShare() {
+        const { status, email, message } = this.cloud.state;
+        const isWanted = Boolean(this.song.shared);
+        const isOn = this.cloud.isShared(this.song.id);
+        if (!email) {
+            if (isWanted && status === 'off') return 'Conferindo o link…';
+            return `${isWanted ? 'O link não está ativo. Para ativá-lo' : 'Para compartilhar'}, volte ao repertório e entre com a sua conta Google.`;
+        }
+        if (isWanted !== isOn) {
+            if (status === 'syncing') return 'Enviando a mudança…';
+            const problem = isOn ? 'O link ainda abre para outras pessoas.' : 'O link ainda não está ativo.';
+            return [problem, message].filter(Boolean).join(' ');
+        }
+        return isOn
+            ? 'Quem tiver o link pode ver esta cifra, sem editar.'
+            : 'Só você abre esta cifra. Ao compartilhar, quem tiver o link poderá vê-la, sem editar.';
     }
 
     async _shareSong() {
-        if (this.song.shared) {
-            this.dom.shareLink.select();
-            try {
-                await navigator.clipboard.writeText(this.dom.shareLink.value);
-                this._renderShare('Link copiado.');
-            } catch {
-                this._renderShare('Não foi possível copiar sozinho. O link está selecionado: copie-o.');
-            }
-            return;
+        const isWanted = Boolean(this.song.shared);
+        if (isWanted !== this.cloud.isShared(this.song.id)) {
+            await this._setShared(this.song.shared); // o envio anterior não chegou
+        } else if (isWanted) {
+            await this._copyShareLink();
+        } else {
+            await this._setShared(true);
         }
-        await this._setShared(true, 'Link ativado. Quem o receber pode ver esta cifra, sem editar.');
+    }
+
+    async _copyShareLink() {
+        this.dom.shareLink.select();
+        try {
+            await navigator.clipboard.writeText(this.dom.shareLink.value);
+            this._renderShare('Link copiado.');
+        } catch {
+            this._renderShare('Não foi possível copiar sozinho. O link está selecionado: copie-o.');
+        }
     }
 
     async _stopSharing() {
-        await this._setShared(undefined, 'O link não abre mais para outras pessoas.');
+        await this._setShared(undefined);
     }
 
-    async _setShared(shared, doneMessage) {
+    async _setShared(shared) {
         const { id } = this.song;
         const { shareMainBtn, shareStopBtn } = this.dom;
         shareMainBtn.disabled = shareStopBtn.disabled = true;
         this.song = this.store.save({ id, shared });
-        const isSaved = await this.cloud.flush();
+        await this.cloud.flush();
         shareMainBtn.disabled = shareStopBtn.disabled = false;
         if (this.song?.id !== id) return;
-        this._renderShare(isSaved ? doneMessage : 'Sem conexão com o servidor. A mudança no link valerá quando a cifra for sincronizada.');
+        const isDone = this.cloud.isShared(id) === Boolean(shared);
+        const doneMessage = shared
+            ? 'Link ativado. Quem o receber pode ver esta cifra, sem editar.'
+            : 'O link não abre mais para outras pessoas.';
+        this._renderShare(isDone ? doneMessage : undefined);
         this._fitSheet();
     }
 

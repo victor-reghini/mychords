@@ -22,6 +22,9 @@ function fingerprint(song) {
     return `${text.length}:${(hash >>> 0).toString(36)}`;
 }
 
+/** O que se sabe da cifra no servidor depois de enviá-la ou recebê-la. */
+const createRecord = (version, song) => ({ version, print: fingerprint(song), shared: Boolean(song?.shared) });
+
 export class RepertoireSync {
     /**
      * @param {Object} options
@@ -39,6 +42,12 @@ export class RepertoireSync {
     /** O aparelho já foi ligado a alguma conta? */
     static isLinked(storage = window.localStorage) {
         return Boolean(storage.getItem(STORAGE_KEY));
+    }
+
+    /** O servidor já confirmou que o link desta cifra está ativo? */
+    isShared(id) {
+        const { uid, items } = this._readBase();
+        return uid === this.uid && Boolean(items[id]?.shared);
     }
 
     /** @returns {Promise<boolean>} se alguma cifra deste aparelho mudou */
@@ -90,9 +99,11 @@ export class RepertoireSync {
             const there = remote.get(id);
             const known = there ? items[id] : undefined; // sumiu do servidor: vale como nova
             const action = this._decide(local, there, known);
-            if (action === 'none') continue;
-
-            if (action === 'forget') {
+            if (action === 'none') {
+                const isShared = Boolean(there?.data?.shared);
+                if (!known || known.shared === isShared) continue;
+                known.shared = isShared; // registro de antes de existir o compartilhamento
+            } else if (action === 'forget') {
                 delete items[id];
             } else if (action === 'receive' || action === 'keep-both') {
                 if (action === 'keep-both') {
@@ -107,7 +118,7 @@ export class RepertoireSync {
                 this._receive(there, items);
             } else if (action === 'send') {
                 const version = await this.api.save(id, there ? there.version : 0, local && pickSong(local));
-                if (version) items[id] = { version, print: fingerprint(local) };
+                if (version) items[id] = createRecord(version, local);
                 else isDone = false;
             }
             this._writeBase(items);
@@ -133,7 +144,7 @@ export class RepertoireSync {
     _receive({ id, version, data }, items) {
         if (data) this.store.put({ ...data, id });
         else this.store.drop(id);
-        items[id] = { version, print: fingerprint(data) };
+        items[id] = createRecord(version, data);
         this.changedHere = true;
     }
 
