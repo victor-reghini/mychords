@@ -50,6 +50,12 @@ export class ThemeManager {
     getTheme() {
         return this.currentPreference;
     }
+
+    /** Ordem do botão. Do automático, passa primeiro ao tema oposto, para o toque sempre mudar algo. */
+    getNextTheme() {
+        const order = this.mediaQuery.matches ? ['system', 'light', 'dark'] : ['system', 'dark', 'light'];
+        return order[(order.indexOf(this.currentPreference) + 1) % order.length];
+    }
 }
 
 export const themeManager = new ThemeManager();

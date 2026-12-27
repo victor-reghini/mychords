@@ -16,9 +16,12 @@ import { CircleOfFifthsRenderer } from './ui/CircleOfFifthsRenderer.js';
 import { audioEngine } from './ui/AudioEngine.js';
 import { themeManager } from './ui/ThemeManager.js';
 import { ModalManager } from './ui/ModalManager.js';
+import { SiteMenu } from './ui/SiteMenu.js';
 import { RepertoireStore } from './repertoire/RepertoireStore.js';
 import { RepertoireCloud } from './repertoire/RepertoireCloud.js';
 import { RepertoireView } from './ui/RepertoireView.js';
+
+const THEME_NAMES = { light: 'claro', dark: 'escuro', system: 'automático' };
 
 class AppController {
     constructor() {
@@ -56,6 +59,7 @@ class AppController {
         // Inicializa o gerenciador de tema
         themeManager.init();
         this._initThemeControls();
+        new SiteMenu().init();
 
         // Inicializa modal de compra
         this.modalManager = new ModalManager();
@@ -110,25 +114,20 @@ class AppController {
     }
 
     _initThemeControls() {
-        const themeBtns = document.querySelectorAll('.theme-btn');
-        const updateActiveBtn = (currentPref) => {
-            themeBtns.forEach(btn => {
-                const pref = btn.dataset.themePref;
-                btn.classList.toggle('active', pref === currentPref);
-            });
+        const button = document.getElementById('theme-btn');
+        const updateLabel = () => {
+            const label = `Tema: ${THEME_NAMES[themeManager.getTheme()]}. Mudar para ${THEME_NAMES[themeManager.getNextTheme()]}`;
+            button.title = label;
+            button.setAttribute('aria-label', label);
         };
 
-        themeBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const pref = btn.dataset.themePref;
-                themeManager.setTheme(pref);
-                updateActiveBtn(pref);
-                // Re-renderiza o círculo de quintas para atualizar cores do SVG
-                this.circleRenderer.render(this.dom.circleContainer, this.state.rootNote);
-            });
+        button.addEventListener('click', () => {
+            themeManager.setTheme(themeManager.getNextTheme());
+            // Re-renderiza o círculo de quintas para atualizar cores do SVG
+            this.circleRenderer.render(this.dom.circleContainer, this.state.rootNote);
         });
-
-        updateActiveBtn(themeManager.getTheme());
+        window.addEventListener('themechanged', updateLabel);
+        updateLabel();
     }
 
     _initApostilaTriggers() {
@@ -289,10 +288,17 @@ class AppController {
         this.dom.navTabBtns.forEach(tabBtn => {
             tabBtn.addEventListener('click', () => {
                 const targetTab = tabBtn.dataset.tab;
-                this.dom.navTabBtns.forEach(b => b.classList.toggle('active', b === tabBtn));
+                this.dom.navTabBtns.forEach(b => {
+                    const isCurrent = b.dataset.tab === targetTab;
+                    b.classList.toggle('active', isCurrent);
+                    if (isCurrent) b.setAttribute('aria-current', 'page');
+                    else b.removeAttribute('aria-current');
+                });
                 this.dom.contentSections.forEach(sec => {
                     sec.classList.toggle('active', sec.id === `section-${targetTab}`);
                 });
+                // O menu acompanha a rolagem: a nova seção abre do começo
+                window.scrollTo({ top: 0, behavior: 'instant' });
             });
         });
     }

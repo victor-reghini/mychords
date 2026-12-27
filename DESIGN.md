@@ -38,7 +38,7 @@
 
 ### Adaptação de Tema
 - O app detecta `window.matchMedia('(prefers-color-scheme: dark)')` por padrão.
-- Oferece seletor explícito de 3 opções: `Claro`, `Escuro`, `Sistema`. A escolha é persistida em `localStorage`.
+- Um único botão no cabeçalho alterna entre `Automático`, `Claro` e `Escuro`, e o ícone mostra a opção em uso. Partindo do automático, o primeiro toque sempre vai para o tema oposto ao atual. A escolha é persistida em `localStorage`.
 
 ## 3. Tipografia
 - **Títulos e Tonalidades:** Fontes Serifadas clássicas e expressivas (`Playfair Display`, `Georgia`, `Baskerville`, `serif`).
@@ -47,6 +47,8 @@
 
 ## 4. Filosofia Mobile-First e Usabilidade
 - Todos os botões e seletores têm altura mínima de 44px e área de toque generosa.
+- **Cabeçalho:** uma linha de 48px com marca, seções e tema, fixa no topo. De 901 a 1279px as seções usam nomes curtos. Até 900px viram um menu vertical que abre pela esquerda (`assets/js/ui/SiteMenu.js`).
+- A apostila é vendida só na aba dela, sem chamada no cabeçalho.
 - O braço de cordas possui visualização horizontal com rolagem e navegação intuitiva, e um modo de braço vertical projetado para manuseio em smartphones com uma mão.
 - O teclado de piano possui teclas brancas e pretas proporcionais, com rolagem horizontal e indicação de oitavas.
 - O Círculo de Quintas é vetorizado em SVG, garantindo nitidez matemática em qualquer resolução.

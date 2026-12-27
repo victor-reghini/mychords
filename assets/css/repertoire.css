@@ -165,16 +165,6 @@ body:has(#section-repertoire.active > #repertoire-song-view:not([hidden])) .main
     padding: 0;
 }
 
-.icon {
-    width: 20px;
-    height: 20px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
 .song-heading {
     flex: 1 1 160px;
     min-width: 0;
